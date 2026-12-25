@@ -1,44 +1,22 @@
 import { useRef, useState } from "react";
 
-// Number of gallery photos per place: /images/spots/<slug>-1.jpg to <slug>-N.jpg
-const PHOTO_COUNTS: Record<string, number> = {
-  "bojangles": 2,
-  "cappello-lusaka": 4,
-  "cargo88-hotel": 4,
-  "chilenje-house": 4,
-  "ciela-resort-spa": 3,
-  "coffee-berry": 3,
-  "cremosa-zambia": 5,
-  "cubana-lusaka": 3,
-  "kabwata-cultural-village": 6,
-  "kampamba-bush-camp": 3,
-  "kukaya-lodge": 5,
-  "lechwe-trust-art-gallery": 4,
-  "lusaka-national-park": 4,
-  "meraki": 2,
-  "munda-wanga": 5,
-  "nkamba-bay-lodge": 6,
-  "prime-venue": 4,
-  "radisson-blu-resort-mosi-oa-tunya": 6,
-  "sakae-paradise-resort": 5,
-  "tazara-memorial-park": 6,
-  "unji-resort": 2,
-  "whispers-bush-resort": 3,
-  "white-arcades": 2,
-  "wild-dogs-nature-safaris-lodge": 3,
-  "wiseapple-cafe": 5,
-  "zambezi-grande": 5,
-};
-
 function photosFor(imageUrl: string): string[] {
-  const slug = imageUrl.match(/^\/images\/spots\/(.+)\.jpg$/)?.[1];
-  const count = slug ? PHOTO_COUNTS[slug] : undefined;
-  if (!count) return [imageUrl];
-  return Array.from({ length: count }, (_, i) => `/images/spots/${slug}-${i + 1}.jpg`);
+  if (!imageUrl) return [];
+  return [imageUrl];
 }
 
-export function SpotGallery({ imageUrl, name }: { imageUrl: string; name: string }) {
-  const photos = photosFor(imageUrl);
+export function SpotGallery({
+  imageUrl,
+  name,
+  extraPhotos = [],
+}: {
+  imageUrl: string;
+  name: string;
+  extraPhotos?: { id: number; url: string }[];
+}) {
+  const photos = extraPhotos.length
+    ? extraPhotos.map((photo) => photo.url)
+    : photosFor(imageUrl);
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
 

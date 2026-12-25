@@ -14,6 +14,8 @@ people who actually went, with menus and prices where they apply.
   menu items grouped into sections.
 - **Add a spot** — a submission form lets anyone put a new place on the map,
   optionally with a starter menu.
+- **Manage spots and photos** — upload and remove spot photos, or delete a spot
+  (including its reviews and menu). Photos are stored in Netlify Blobs.
 
 ## Tech Stack
 

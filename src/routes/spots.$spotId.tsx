@@ -6,9 +6,10 @@ import {
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ArrowLeft, MapPin, PenLine } from "lucide-react";
-import { getSpot, createReview } from "@/server/spots.functions";
+import { ArrowLeft, MapPin, PenLine, Trash2 } from "lucide-react";
+import { getSpot, createReview, deleteSpot } from "@/server/spots.functions";
 import { SpotGallery } from "@/components/SpotGallery";
+import { PhotoManager } from "@/components/PhotoManager";
 import { StarRating } from "@/components/StarRating";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { categoryMeta, formatPrice, formatRating } from "@/lib/spots";
@@ -25,7 +26,11 @@ export const Route = createFileRoute("/spots/$spotId")({
 });
 
 function SpotDetail() {
-  const { spot, reviews, menu, avgRating, reviewCount } =
+  const router = useRouter();
+  const removeSpot = useServerFn(deleteSpot);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { spot, reviews, menu, photos, avgRating, reviewCount } =
     Route.useLoaderData();
   const meta = categoryMeta(spot.category);
 
@@ -50,8 +55,16 @@ function SpotDetail() {
     <article className="mx-auto max-w-3xl pb-8">
       {/* Hero */}
       <div className="relative h-[330px] w-full overflow-hidden rounded-b-[36px]">
-        {spot.imageUrl ? (
-          <SpotGallery key={spot.id} imageUrl={spot.imageUrl} name={spot.name} />
+        {spot.imageUrl || photos.length > 0 ? (
+          <SpotGallery
+            key={spot.id}
+            imageUrl={spot.imageUrl}
+            name={spot.name}
+            extraPhotos={photos.map((photo) => ({
+              id: photo.id,
+              url: photo.sourceUrl ?? `/api/photos/${photo.id}`,
+            }))}
+          />
         ) : (
           <div
             className="grid h-full w-full place-items-center"
@@ -171,6 +184,32 @@ function SpotDetail() {
               ))}
             </ul>
           )}
+        </section>
+
+        <PhotoManager spotId={spot.id} photos={photos} />
+
+        <section className="mt-7 border-t border-line pt-5">
+          {deleteError && <p role="alert" className="mb-3 text-sm font-medium text-clay">{deleteError}</p>}
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={async () => {
+              if (!window.confirm(`Delete ${spot.name}? This also removes its reviews and menu.`)) return;
+              setDeleting(true);
+              setDeleteError(null);
+              try {
+                await removeSpot({ data: { id: spot.id } });
+                await router.navigate({ to: "/" });
+              } catch (err) {
+                setDeleting(false);
+                setDeleteError(err instanceof Error ? err.message : "Could not delete spot.");
+              }
+            }}
+            className="inline-flex items-center gap-2 rounded-full border border-clay/40 px-4 py-2.5 text-sm font-medium text-clay disabled:opacity-60"
+          >
+            <Trash2 size={16} />
+            {deleting ? "Deleting…" : "Delete spot"}
+          </button>
         </section>
 
         <div className="mt-7">

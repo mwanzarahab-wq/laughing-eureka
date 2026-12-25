@@ -15,6 +15,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SpotsSpotIdRouteImport } from './routes/spots.$spotId'
+import { Route as ApiPhotosPhotoIdRouteImport } from './routes/api.photos.$photoId'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -46,6 +47,11 @@ const SpotsSpotIdRoute = SpotsSpotIdRouteImport.update({
   path: '/spots/$spotId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPhotosPhotoIdRoute = ApiPhotosPhotoIdRouteImport.update({
+  id: '/api/photos/$photoId',
+  path: '/api/photos/$photoId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/submit': typeof SubmitRoute
   '/welcome': typeof WelcomeRoute
   '/spots/$spotId': typeof SpotsSpotIdRoute
+  '/api/photos/$photoId': typeof ApiPhotosPhotoIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/submit': typeof SubmitRoute
   '/welcome': typeof WelcomeRoute
   '/spots/$spotId': typeof SpotsSpotIdRoute
+  '/api/photos/$photoId': typeof ApiPhotosPhotoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +79,27 @@ export interface FileRoutesById {
   '/submit': typeof SubmitRoute
   '/welcome': typeof WelcomeRoute
   '/spots/$spotId': typeof SpotsSpotIdRoute
+  '/api/photos/$photoId': typeof ApiPhotosPhotoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/privacy' | '/submit' | '/welcome' | '/spots/$spotId'
+    | '/'
+    | '/login'
+    | '/privacy'
+    | '/submit'
+    | '/welcome'
+    | '/spots/$spotId'
+    | '/api/photos/$photoId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/privacy' | '/submit' | '/welcome' | '/spots/$spotId'
+  to:
+    | '/'
+    | '/login'
+    | '/privacy'
+    | '/submit'
+    | '/welcome'
+    | '/spots/$spotId'
+    | '/api/photos/$photoId'
   id:
     | '__root__'
     | '/'
@@ -86,6 +108,7 @@ export interface FileRouteTypes {
     | '/submit'
     | '/welcome'
     | '/spots/$spotId'
+    | '/api/photos/$photoId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +118,7 @@ export interface RootRouteChildren {
   SubmitRoute: typeof SubmitRoute
   WelcomeRoute: typeof WelcomeRoute
   SpotsSpotIdRoute: typeof SpotsSpotIdRoute
+  ApiPhotosPhotoIdRoute: typeof ApiPhotosPhotoIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpotsSpotIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/photos/$photoId': {
+      id: '/api/photos/$photoId'
+      path: '/api/photos/$photoId'
+      fullPath: '/api/photos/$photoId'
+      preLoaderRoute: typeof ApiPhotosPhotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -151,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubmitRoute: SubmitRoute,
   WelcomeRoute: WelcomeRoute,
   SpotsSpotIdRoute: SpotsSpotIdRoute,
+  ApiPhotosPhotoIdRoute: ApiPhotosPhotoIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

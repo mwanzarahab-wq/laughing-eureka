@@ -49,3 +49,14 @@ export const menuItems = pgTable("menu_items", {
   price: numeric({ precision: 8, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const spotPhotos = pgTable("spot_photos", {
+  id: serial().primaryKey(),
+  spotId: integer("spot_id")
+    .notNull()
+    .references(() => spots.id),
+  storageKey: text("storage_key").unique(),
+  sourceUrl: text("source_url"),
+  contentType: text("content_type").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});

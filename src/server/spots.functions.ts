@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getStore } from "@netlify/blobs";
+import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
-import { spots, reviews, menuItems } from "../../db/schema.js";
+import { spots, reviews, menuItems, spotPhotos } from "../../db/schema.js";
 
 export const CATEGORIES = ["stay", "restaurant", "cafe", "park", "spot", "culture", "family"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -92,12 +94,163 @@ export const getSpot = createServerFn({ method: "GET" })
       .where(eq(menuItems.spotId, data.id))
       .orderBy(asc(menuItems.section), asc(menuItems.id));
 
+    const photos = await db
+      .select()
+      .from(spotPhotos)
+      .where(eq(spotPhotos.spotId, data.id))
+      .orderBy(asc(spotPhotos.id));
+
     const reviewCount = spotReviews.length;
     const avgRating = reviewCount
       ? spotReviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
       : null;
 
-    return { spot, reviews: spotReviews, menu, avgRating, reviewCount };
+    return { spot, reviews: spotReviews, menu, photos, avgRating, reviewCount };
+  });
+
+const PHOTO_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+
+const PhotoSchema = z.object({
+  spotId: z.number().int().positive(),
+  contentType: z.enum(PHOTO_CONTENT_TYPES),
+  dataUrl: z.string().min(1).max(4_200_000),
+});
+
+/** Store an uploaded image for a spot. */
+export const addSpotPhoto = createServerFn({ method: "POST" })
+  .inputValidator(PhotoSchema)
+  .handler(async ({ data }) => {
+    const [spot] = await db
+      .select({ id: spots.id, imageUrl: spots.imageUrl })
+      .from(spots)
+      .where(eq(spots.id, data.spotId))
+      .limit(1);
+    if (!spot) throw new Error("Spot not found.");
+
+    const match = data.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+=*)$/);
+    if (!match || match[1] !== data.contentType) {
+      throw new Error("Choose a valid JPEG, PNG, WebP, or GIF photo.");
+    }
+
+    const bytes = Buffer.from(match[2], "base64");
+    if (
+      bytes.length === 0 ||
+      bytes.length > MAX_PHOTO_BYTES ||
+      bytes.toString("base64") !== match[2]
+    ) {
+      throw new Error("Photos must be smaller than 3 MB.");
+    }
+    if (!hasImageSignature(bytes, data.contentType)) {
+      throw new Error("The selected file does not match its image type.");
+    }
+
+    const storageKey = `spots/${data.spotId}/${randomUUID()}`;
+    const store = getStore("spot-photos");
+    await store.set(storageKey, new Blob([new Uint8Array(bytes)], { type: data.contentType }), {
+      metadata: { contentType: data.contentType },
+    });
+
+    try {
+      const [photo] = await db
+        .insert(spotPhotos)
+        .values({
+          spotId: data.spotId,
+          storageKey,
+          contentType: data.contentType,
+        })
+        .returning();
+      if (!spot.imageUrl) {
+        await db
+          .update(spots)
+          .set({ imageUrl: `/api/photos/${photo.id}` })
+          .where(eq(spots.id, data.spotId));
+      }
+      return photo;
+    } catch (error) {
+      await store.delete(storageKey);
+      throw error;
+    }
+  });
+
+function hasImageSignature(bytes: Buffer, contentType: (typeof PHOTO_CONTENT_TYPES)[number]) {
+  if (contentType === "image/jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (contentType === "image/png") {
+    return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  if (contentType === "image/webp") {
+    return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+  }
+  return bytes.toString("ascii", 0, 6) === "GIF87a" || bytes.toString("ascii", 0, 6) === "GIF89a";
+}
+
+/** Remove a photo from a spot. */
+export const deleteSpotPhoto = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ spotId: z.number().int().positive(), photoId: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    const [photo] = await db
+      .select()
+      .from(spotPhotos)
+      .where(and(eq(spotPhotos.id, data.photoId), eq(spotPhotos.spotId, data.spotId)))
+      .limit(1);
+    if (!photo) throw new Error("Photo not found.");
+
+    const [spot] = await db
+      .select({ imageUrl: spots.imageUrl })
+      .from(spots)
+      .where(eq(spots.id, data.spotId))
+      .limit(1);
+    if (!spot) throw new Error("Spot not found.");
+
+    const nextPhotos = await db
+      .select({ id: spotPhotos.id, sourceUrl: spotPhotos.sourceUrl })
+      .from(spotPhotos)
+      .where(and(eq(spotPhotos.spotId, data.spotId), sql`${spotPhotos.id} <> ${photo.id}`))
+      .orderBy(asc(spotPhotos.id))
+      .limit(1);
+
+    const currentPhotoUrl = photo.sourceUrl ?? `/api/photos/${photo.id}`;
+    if (spot.imageUrl === currentPhotoUrl) {
+      const nextPhoto = nextPhotos[0];
+      await db
+        .update(spots)
+        .set({ imageUrl: nextPhoto?.sourceUrl ?? (nextPhoto ? `/api/photos/${nextPhoto.id}` : "") })
+        .where(eq(spots.id, data.spotId));
+    }
+
+    await db.delete(spotPhotos).where(eq(spotPhotos.id, photo.id));
+    if (photo.storageKey) await getStore("spot-photos").delete(photo.storageKey);
+  });
+
+/** Delete a spot and its reviews, menu items, and uploaded photos. */
+export const deleteSpot = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    const photoRows = await db
+      .select({ storageKey: spotPhotos.storageKey })
+      .from(spotPhotos)
+      .where(eq(spotPhotos.spotId, data.id));
+    const [spot] = await db
+      .select({ id: spots.id })
+      .from(spots)
+      .where(eq(spots.id, data.id))
+      .limit(1);
+    if (!spot) throw new Error("Spot not found.");
+
+    await db.delete(reviews).where(eq(reviews.spotId, data.id));
+    await db.delete(menuItems).where(eq(menuItems.spotId, data.id));
+    await db.delete(spotPhotos).where(eq(spotPhotos.spotId, data.id));
+    await db.delete(spots).where(eq(spots.id, data.id));
+
+    const storageKeys = photoRows
+      .map(({ storageKey }) => storageKey)
+      .filter((storageKey): storageKey is string => storageKey !== null);
+    if (storageKeys.length) {
+      const store = getStore("spot-photos");
+      await Promise.all(storageKeys.map((storageKey) => store.delete(storageKey)));
+    }
   });
 
 const ReviewSchema = z.object({
@@ -175,6 +328,12 @@ export const createSpot = createServerFn({ method: "POST" })
         })),
       );
     }
+
+    await db.insert(spotPhotos).values({
+      spotId: spot.id,
+      sourceUrl: spot.imageUrl,
+      contentType: "image/jpeg",
+    });
 
     return spot;
   });
