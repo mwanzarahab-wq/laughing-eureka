@@ -1,0 +1,4 @@
+-- Removes the original made-up sample places (matched by name) with their reviews and menu items.
+DELETE FROM "reviews" WHERE "spot_id" IN (SELECT "id" FROM "spots" WHERE "name" IN ('Cinder & Rye','Blue Marlin Counter','Masa Madre','Larkspur Commons','Ironwood Ridge Trailhead','Tidewater Boardwalk','The Vinyl Vault','Skyline Rooftop Cinema','Lantern Alley Night Market'));
+DELETE FROM "menu_items" WHERE "spot_id" IN (SELECT "id" FROM "spots" WHERE "name" IN ('Cinder & Rye','Blue Marlin Counter','Masa Madre','Larkspur Commons','Ironwood Ridge Trailhead','Tidewater Boardwalk','The Vinyl Vault','Skyline Rooftop Cinema','Lantern Alley Night Market'));
+DELETE FROM "spots" WHERE "name" IN ('Cinder & Rye','Blue Marlin Counter','Masa Madre','Larkspur Commons','Ironwood Ridge Trailhead','Tidewater Boardwalk','The Vinyl Vault','Skyline Rooftop Cinema','Lantern Alley Night Market');
