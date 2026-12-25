@@ -8,11 +8,26 @@ export const Route = createFileRoute("/login")({
 });
 
 function friendly(err: unknown): string {
-  const e = err as { name?: string; status?: number; message?: string };
+  const e =
+    typeof err === "object" && err !== null
+      ? (err as {
+          name?: string;
+          status?: number;
+          message?: string;
+          msg?: string;
+          error_description?: string;
+        })
+      : undefined;
   if (e?.name === "MissingIdentityError")
     return "Sign-in isn’t set up on this site yet. Enable Identity in the Netlify dashboard.";
   if (e?.status === 401) return "That email or password isn’t right.";
-  return e?.message || "Something went wrong. Please try again.";
+  return (
+    e?.message ||
+    e?.msg ||
+    e?.error_description ||
+    (typeof err === "string" && err.trim()) ||
+    "Something went wrong. Please try again."
+  );
 }
 
 function Login() {
