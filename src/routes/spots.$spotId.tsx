@@ -10,6 +10,7 @@ import { ArrowLeft, MapPin, PenLine, Trash2 } from "lucide-react";
 import { getSpot, createReview, deleteSpot } from "@/server/spots.functions";
 import { SpotGallery } from "@/components/SpotGallery";
 import { PhotoManager } from "@/components/PhotoManager";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { StarRating } from "@/components/StarRating";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { categoryMeta, formatPrice, formatRating } from "@/lib/spots";
@@ -86,7 +87,14 @@ function SpotDetail() {
       </div>
 
       <div className="px-6 pt-5">
-        <h1 className="text-xl font-medium text-ink">{spot.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-xl font-medium text-ink">{spot.name}</h1>
+          <FavoriteButton
+            spotId={spot.id}
+            showLabel
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-card px-3.5 py-2 text-sm font-medium text-ink"
+          />
+        </div>
         {spot.tagline && <p className="mt-1 text-sm text-ink-soft">{spot.tagline}</p>}
         <div className="mt-2 flex items-center gap-2 text-sm">
           {avgRating != null ? (

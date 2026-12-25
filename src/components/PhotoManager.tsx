@@ -17,6 +17,8 @@ interface Photo {
   sourceUrl: string | null;
 }
 
+type PhotoFile = File & { type: PhotoContentType };
+
 export function PhotoManager({
   spotId,
   photos,
@@ -30,28 +32,78 @@ export function PhotoManager({
   const remove = useServerFn(deleteSpotPhoto);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<PhotoFile[]>([]);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [progress, setProgress] = useState({ current: 0, total: 0 });
 
-  const onFilesSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const onFilesSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
     if (!files.length) return;
 
     setError(null);
-    setBusy(true);
+    setSavedMessage(null);
     try {
+      const validFiles: PhotoFile[] = [];
       for (const file of files) {
-        if (!isPhotoContentType(file.type)) {
+        if (!isPhotoFile(file)) {
           throw new Error("Choose JPEG, PNG, WebP, or GIF photos.");
         }
         if (file.size > MAX_PHOTO_BYTES) {
           throw new Error("Each photo must be smaller than 3 MB.");
         }
-        const dataUrl = await readAsDataUrl(file);
-        await upload({ data: { spotId, contentType: file.type, dataUrl } });
+        validFiles.push(file);
       }
-      await router.invalidate();
+      setPendingFiles((pending) => [...pending, ...validFiles]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not upload photo.");
+      setError(err instanceof Error ? err.message : "Could not select photo.");
+    }
+  };
+
+  const onSavePhotos = async () => {
+    const files = pendingFiles;
+    if (!files.length) return;
+
+    setError(null);
+    setSavedMessage(null);
+    setProgress({ current: 0, total: files.length });
+    setBusy(true);
+    let savedCount = 0;
+    try {
+      let saveError: string | null = null;
+      try {
+        for (let index = 0; index < files.length; index++) {
+          const file = files[index];
+          setProgress({ current: index + 1, total: files.length });
+          const dataUrl = await readAsDataUrl(file);
+          await upload({ data: { spotId, contentType: file.type, dataUrl } });
+          savedCount++;
+          setPendingFiles((pending) => pending.filter((item) => item !== file));
+        }
+      } catch (err) {
+        saveError = err instanceof Error ? err.message : "Could not save photo.";
+      }
+      if (savedCount > 0) {
+        try {
+          await router.invalidate();
+        } catch {
+          setSavedMessage(
+            `${savedCount} ${savedCount === 1 ? "photo" : "photos"} saved successfully.`,
+          );
+          setError("Photos were saved, but the gallery could not refresh. Reload to see them.");
+          return;
+        }
+        setSavedMessage(
+          `${savedCount} ${savedCount === 1 ? "photo" : "photos"} saved successfully.`,
+        );
+      }
+      if (saveError) {
+        setError(
+          savedCount > 0
+            ? `Saved ${savedCount} photo${savedCount === 1 ? "" : "s"}, but could not save the remaining photos: ${saveError}`
+            : saveError,
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -60,6 +112,7 @@ export function PhotoManager({
   const onRemove = async (photoId: number) => {
     if (!window.confirm("Remove this photo?")) return;
     setError(null);
+    setSavedMessage(null);
     setBusy(true);
     try {
       await remove({ data: { spotId, photoId } });
@@ -76,7 +129,9 @@ export function PhotoManager({
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-medium text-ink">Photos</h2>
-          <p className="mt-1 text-xs text-ink-soft">JPEG, PNG, WebP, or GIF · up to 3 MB each</p>
+          <p className="mt-1 text-xs text-ink-soft">
+            Choose JPEG, PNG, WebP, or GIF · up to 3 MB each
+          </p>
         </div>
         <button
           type="button"
@@ -85,7 +140,7 @@ export function PhotoManager({
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
         >
           <ImagePlus size={16} />
-          {busy ? "Saving…" : "Add photo"}
+          Choose photos
         </button>
         <input
           ref={inputRef}
@@ -97,6 +152,33 @@ export function PhotoManager({
           aria-label="Choose photos to upload"
         />
       </div>
+
+      {pendingFiles.length > 0 && (
+        <div className="mb-4 rounded-2xl bg-paper-soft p-4">
+          <p role="status" aria-live="polite" className="text-sm font-medium text-ink">
+            {busy
+              ? `Saving photo ${progress.current} of ${progress.total}…`
+              : `${pendingFiles.length} ${pendingFiles.length === 1 ? "photo" : "photos"} ready to save`}
+          </p>
+          <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+            {pendingFiles.map((file, index) => (
+              <li key={`${file.name}-${file.lastModified}-${index}`} className="truncate">
+                {file.name}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => void onSavePhotos()}
+            disabled={busy}
+            className="mt-3 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+          >
+            {busy
+              ? "Saving…"
+              : `Save ${pendingFiles.length === 1 ? "photo" : `${pendingFiles.length} photos`}`}
+          </button>
+        </div>
+      )}
 
       {photos.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -122,7 +204,16 @@ export function PhotoManager({
         </ul>
       )}
 
-      {error && <p role="alert" className="mt-3 text-sm font-medium text-clay">{error}</p>}
+      {savedMessage && (
+        <p role="status" className="mt-3 text-sm font-medium text-forest">
+          {savedMessage}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-medium text-clay">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
@@ -131,6 +222,10 @@ type PhotoContentType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
 
 function isPhotoContentType(value: string): value is PhotoContentType {
   return ACCEPTED_TYPES.has(value as PhotoContentType);
+}
+
+function isPhotoFile(file: File): file is PhotoFile {
+  return isPhotoContentType(file.type);
 }
 
 function readAsDataUrl(file: File): Promise<string> {

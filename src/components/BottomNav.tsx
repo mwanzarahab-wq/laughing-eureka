@@ -1,8 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Compass, Plus, User } from "lucide-react";
+import { Compass, Heart, Plus, User } from "lucide-react";
 
 const tabs = [
   { to: "/", label: "Discover", Icon: Compass, exact: true },
+  { to: "/favorites", label: "Saved", Icon: Heart, exact: false },
   { to: "/submit", label: "Add spot", Icon: Plus, exact: false },
   { to: "/login", label: "Account", Icon: User, exact: false },
 ] as const;

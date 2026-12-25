@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Search, X, User } from "lucide-react";
+import { Search, X, User, ArrowRight } from "lucide-react";
 import { listSpots } from "@/server/spots.functions";
 import { SpotCard, type SpotSummary } from "@/components/SpotCard";
 import { CATEGORY_META, CATEGORY_ORDER, type Category } from "@/lib/spots";
@@ -67,6 +67,13 @@ function Home() {
 
       <section className="px-6 pt-6">
         <FilterTabs active={search.category} query={search.q} />
+        <Link
+          to="/submit"
+          className="mt-5 flex items-center justify-between rounded-2xl border border-line bg-card px-5 py-4 text-sm font-medium text-ink transition-colors hover:border-ink/40"
+        >
+          <span>Know a place worth sharing? Add a spot</span>
+          <ArrowRight size={18} className="shrink-0" />
+        </Link>
       </section>
 
       <section className="px-6 pb-8">

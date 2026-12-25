@@ -8,14 +8,16 @@ people who actually went, with menus and prices where they apply.
 
 - **Browse & discover** — a warm, editorial grid of places you can filter by
   category (restaurants, parks, cool spots) and search by keyword.
+- **Save favorites** — keep a personal list of places saved on your device.
 - **Ratings & reviews** — every spot shows an aggregated star rating and review
   count; visitors can leave their own 1–5 star review.
 - **Menus & prices** — restaurants (and any spot that wants one) list priced
   menu items grouped into sections.
 - **Add a spot** — a submission form lets anyone put a new place on the map,
   optionally with a starter menu.
-- **Manage spots and photos** — upload and remove spot photos, or delete a spot
-  (including its reviews and menu). Photos are stored in Netlify Blobs.
+- **Manage spots and photos** — choose photos and explicitly save them with
+  progress and confirmation, remove photos, or delete a spot (including its
+  reviews and menu). Photos are stored in Netlify Blobs.
 
 ## Tech Stack
 
