@@ -4,6 +4,8 @@ export interface AuthUser {
   id?: string;
   email?: string;
   name?: string;
+  createdAt?: string;
+  roles?: string[];
 }
 
 /**
@@ -18,7 +20,17 @@ export function useAuth() {
     try {
       const identity = await import("@netlify/identity");
       const u = (await identity.getUser()) as AuthUser | null;
-      setUser(u ? { id: u.id, email: u.email, name: u.name } : null);
+      setUser(
+        u
+          ? {
+              id: u.id,
+              email: u.email,
+              name: u.name,
+              createdAt: u.createdAt,
+              roles: u.roles,
+            }
+          : null,
+      );
     } catch {
       setUser(null);
     } finally {

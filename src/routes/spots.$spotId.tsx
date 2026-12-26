@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { useAuth } from "@/lib/auth";
 import { ArrowLeft, MapPin, PenLine, Trash2 } from "lucide-react";
 import { getSpot, createReview, deleteSpot } from "@/server/spots.functions";
 import { SpotGallery } from "@/components/SpotGallery";
@@ -28,6 +29,8 @@ export const Route = createFileRoute("/spots/$spotId")({
 
 function SpotDetail() {
   const router = useRouter();
+  const { user } = useAuth();
+  const isAdmin = user?.roles?.includes("admin") ?? false;
   const removeSpot = useServerFn(deleteSpot);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -196,7 +199,7 @@ function SpotDetail() {
 
         <PhotoManager spotId={spot.id} photos={photos} />
 
-        <section className="mt-7 border-t border-line pt-5">
+        {isAdmin && <section className="mt-7 border-t border-line pt-5">
           {deleteError && <p role="alert" className="mb-3 text-sm font-medium text-clay">{deleteError}</p>}
           <button
             type="button"
@@ -218,7 +221,7 @@ function SpotDetail() {
             <Trash2 size={16} />
             {deleting ? "Deleting…" : "Delete spot"}
           </button>
-        </section>
+        </section>}
 
         <div className="mt-7">
           <ReviewForm spotId={spot.id} accent={meta.color} />

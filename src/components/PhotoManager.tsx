@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { addSpotPhoto, deleteSpotPhoto } from "@/server/spots.functions";
 
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
@@ -27,6 +28,8 @@ export function PhotoManager({
   photos: Photo[];
 }) {
   const router = useRouter();
+  const { user } = useAuth();
+  const isAdmin = user?.roles?.includes("admin") ?? false;
   const inputRef = useRef<HTMLInputElement>(null);
   const upload = useServerFn(addSpotPhoto);
   const remove = useServerFn(deleteSpotPhoto);
@@ -190,15 +193,17 @@ export function PhotoManager({
                 loading="lazy"
                 className="h-32 w-full object-cover"
               />
-              <button
-                type="button"
-                onClick={() => void onRemove(photo.id)}
-                disabled={busy}
-                aria-label="Remove photo"
-                className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/65 text-white disabled:opacity-60"
-              >
-                <Trash2 size={16} />
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => void onRemove(photo.id)}
+                  disabled={busy}
+                  aria-label="Remove photo"
+                  className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/65 text-white disabled:opacity-60"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </li>
           ))}
         </ul>

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getUser } from "@netlify/identity";
 import { z } from "zod";
 import { getStore } from "@netlify/blobs";
 import { randomUUID } from "node:crypto";
@@ -22,6 +23,14 @@ function normalizeRating(row: {
   const reviewCount = Number(row.reviewCount ?? 0);
   const avgRating = row.avgRating == null ? null : Number(row.avgRating);
   return { avgRating, reviewCount };
+}
+
+async function requireAdmin() {
+  const user = await getUser();
+  if (!user) throw new Error("Sign in to use admin controls.");
+  if (!user.roles?.includes("admin")) {
+    throw new Error("Administrator access required.");
+  }
 }
 
 /** List spots for the browse view, optionally filtered by category/search. */
@@ -108,6 +117,44 @@ export const getSpot = createServerFn({ method: "GET" })
     return { spot, reviews: spotReviews, menu, photos, avgRating, reviewCount };
   });
 
+/** Content overview for administrators. */
+export const getAdminDashboard = createServerFn({ method: "GET" }).handler(
+  async () => {
+    await requireAdmin();
+    const allSpots = await db
+      .select({
+        id: spots.id,
+        name: spots.name,
+        category: spots.category,
+        neighborhood: spots.neighborhood,
+      })
+      .from(spots)
+      .orderBy(asc(spots.name));
+    const photos = await db
+      .select({
+        id: spotPhotos.id,
+        spotId: spotPhotos.spotId,
+        sourceUrl: spotPhotos.sourceUrl,
+      })
+      .from(spotPhotos)
+      .orderBy(asc(spotPhotos.spotId), asc(spotPhotos.id));
+    const allReviews = await db
+      .select({
+        id: reviews.id,
+        spotId: reviews.spotId,
+        spotName: spots.name,
+        author: reviews.author,
+        rating: reviews.rating,
+        comment: reviews.comment,
+      })
+      .from(reviews)
+      .innerJoin(spots, eq(reviews.spotId, spots.id))
+      .orderBy(desc(reviews.createdAt), desc(reviews.id));
+
+    return { spots: allSpots, photos, reviews: allReviews };
+  },
+);
+
 const PHOTO_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 
@@ -190,6 +237,7 @@ function hasImageSignature(bytes: Buffer, contentType: (typeof PHOTO_CONTENT_TYP
 export const deleteSpotPhoto = createServerFn({ method: "POST" })
   .inputValidator(z.object({ spotId: z.number().int().positive(), photoId: z.number().int().positive() }))
   .handler(async ({ data }) => {
+    await requireAdmin();
     const [photo] = await db
       .select()
       .from(spotPhotos)
@@ -228,6 +276,7 @@ export const deleteSpotPhoto = createServerFn({ method: "POST" })
 export const deleteSpot = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: z.number().int().positive() }))
   .handler(async ({ data }) => {
+    await requireAdmin();
     const photoRows = await db
       .select({ storageKey: spotPhotos.storageKey })
       .from(spotPhotos)
@@ -251,6 +300,18 @@ export const deleteSpot = createServerFn({ method: "POST" })
       const store = getStore("spot-photos");
       await Promise.all(storageKeys.map((storageKey) => store.delete(storageKey)));
     }
+  });
+
+/** Remove a review as an administrator. */
+export const deleteReview = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.number().int().positive() }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const [review] = await db
+      .delete(reviews)
+      .where(eq(reviews.id, data.id))
+      .returning({ id: reviews.id });
+    if (!review) throw new Error("Review not found.");
   });
 
 const ReviewSchema = z.object({

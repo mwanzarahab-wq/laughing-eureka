@@ -16,8 +16,10 @@ people who actually went, with menus and prices where they apply.
 - **Add a spot** — a submission form lets anyone put a new place on the map,
   optionally with a starter menu.
 - **Manage spots and photos** — choose photos and explicitly save them with
-  progress and confirmation, remove photos, or delete a spot (including its
-  reviews and menu). Photos are stored in Netlify Blobs.
+  progress and confirmation. Administrators can moderate spots, reviews, and
+  photos from the admin dashboard. Photos are stored in Netlify Blobs.
+- **Member profiles** — signed-in members can view their account and saved
+  places. Favorites remain saved on the current device.
 
 ## Tech Stack
 
@@ -56,6 +58,15 @@ npx drizzle-kit generate
 
 Never apply migrations manually; Netlify applies them automatically during
 deploys.
+
+### Administrator access
+
+The admin dashboard is available at `/admin`. It requires a signed-in Netlify
+Identity user with the `admin` application role; assign that role to trusted
+accounts in the Netlify Identity user settings. Role checks also run inside the
+server functions that delete spots, reviews, and photos, so hiding admin
+controls in the interface is not the only authorization layer. Photo uploads
+and spot submissions remain available under the existing public workflows.
 
 ## Project layout
 
