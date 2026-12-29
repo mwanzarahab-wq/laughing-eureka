@@ -21,13 +21,12 @@ export function FavoriteButton({
         aria-label={label}
         aria-pressed={isFavorite}
         onClick={() => toggleFavorite(spotId)}
-        className={className}
+        className={`favorite-button ${className}`}
       >
-        <Heart
-          size={18}
-          fill={isFavorite ? "currentColor" : "none"}
-          aria-hidden="true"
-        />
+        <span className="favorite-icon-stack" aria-hidden="true">
+          <Heart className={`favorite-icon ${isFavorite ? "favorite-icon-hidden" : ""}`} size={18} />
+          <Heart className={`favorite-icon favorite-icon-filled ${isFavorite ? "favorite-icon-visible" : ""}`} size={18} fill="currentColor" />
+        </span>
         {showLabel && <span>{isFavorite ? "Saved" : "Save place"}</span>}
       </button>
       {error && (

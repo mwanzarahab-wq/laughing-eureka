@@ -132,9 +132,20 @@ function Hero({
 
       <form
         onSubmit={onSubmit}
-        className="glass absolute inset-x-6 bottom-6 mx-auto flex max-w-xl items-center gap-3 rounded-full px-5 py-3"
+        className="search-control glass absolute inset-x-6 bottom-6 mx-auto flex max-w-xl items-center gap-3 rounded-full px-5"
       >
-        <Search size={20} className="shrink-0" />
+        <button
+          type="button"
+          onClick={onClear}
+          disabled={!hasQuery}
+          aria-label="Clear search"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-default"
+        >
+          <span className="search-icon-stack" aria-hidden="true">
+            <Search className={`search-icon ${hasQuery ? "search-icon-hidden" : ""}`} size={20} />
+            <X className={`search-icon search-icon-x ${hasQuery ? "search-icon-visible" : ""}`} size={20} />
+          </span>
+        </button>
         <input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
@@ -142,11 +153,6 @@ function Hero({
           className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-white/80"
           aria-label="Search spots"
         />
-        {hasQuery && (
-          <button type="button" onClick={onClear} aria-label="Clear search">
-            <X size={18} />
-          </button>
-        )}
       </form>
     </section>
   );
@@ -160,13 +166,14 @@ function FilterTabs({
   query?: string;
 }) {
   const base =
-    "shrink-0 rounded-full border border-ink px-[18px] py-2.5 text-sm transition-colors";
+    "shrink-0 snap-start rounded-full border border-ink px-[18px] py-2.5 text-sm transition-[background-color,color,transform] duration-200";
   return (
-    <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
+    <div className="-mx-6 flex snap-x snap-proximity gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
       <Link
         to="/"
         search={{ q: query }}
-        className={`${base} ${!active ? "bg-ink text-white" : "bg-card text-ink"}`}
+        className={`${base} min-h-11 ${!active ? "scale-[1.03] bg-ink text-white" : "bg-card text-ink"}`}
+        aria-current={!active ? "page" : undefined}
       >
         Any type
       </Link>
@@ -175,7 +182,8 @@ function FilterTabs({
           key={cat}
           to="/"
           search={{ category: cat, q: query }}
-          className={`${base} ${active === cat ? "bg-ink text-white" : "bg-card text-ink"}`}
+          className={`${base} min-h-11 ${active === cat ? "scale-[1.03] bg-ink text-white" : "bg-card text-ink"}`}
+          aria-current={active === cat ? "page" : undefined}
         >
           {CATEGORY_META[cat].plural}
         </Link>

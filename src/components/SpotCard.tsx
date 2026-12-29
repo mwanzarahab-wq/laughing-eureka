@@ -19,21 +19,21 @@ export function SpotCard({ spot, index = 0 }: { spot: SpotSummary; index?: numbe
   const meta = categoryMeta(spot.category);
   return (
     <article
-      className="rise group relative rounded-[28px] bg-card shadow-[0_8px_24px_-16px_rgba(0,0,0,0.35)] transition-transform duration-300 hover:-translate-y-1"
+      className="rise group relative rounded-[28px] bg-card shadow-[0_8px_24px_-16px_rgba(0,0,0,0.35)] transition-transform duration-300 hover:-translate-y-1 focus-within:-translate-y-1"
       style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
     >
       <Link
         to="/spots/$spotId"
         params={{ spotId: String(spot.id) }}
-        className="block rounded-[28px]"
+        className="block rounded-[28px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
       >
-        <div className="relative h-52 overflow-hidden rounded-[28px]">
+        <div className="spot-card-media relative h-52 overflow-hidden rounded-[28px]">
           {spot.imageUrl ? (
             <img
               src={spot.imageUrl}
               alt={spot.name}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="spot-card-image h-full w-full object-cover"
             />
           ) : (
             <div

@@ -27,8 +27,8 @@ export function BottomNav() {
           key={to}
           to={to}
           activeOptions={{ exact }}
-          className="grid justify-items-center gap-0.5 px-4 py-1.5 text-[11px] font-medium text-[#8d8d92] transition-colors"
-          activeProps={{ className: "text-white" }}
+          className="min-h-12 min-w-[72px] rounded-full px-3 py-1.5 grid justify-items-center gap-0.5 text-[11px] font-medium text-[#a6a6aa] transition-[color,background-color,transform] duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          activeProps={{ className: "scale-[1.03] bg-white/15 text-white" }}
         >
           <Icon size={22} strokeWidth={1.7} />
           {label}
